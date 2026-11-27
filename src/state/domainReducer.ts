@@ -14,6 +14,10 @@ export function domainReducer(
   action: DomainAction,
 ): DomainState {
   switch (action.type) {
+    case "SET_VENUE_PRESET":
+      if (state.stage.venuePreset === action.preset) return state;
+      return { ...state, stage: { ...state.stage, venuePreset: action.preset } };
+
     case "ADD_TIER": {
       const nextTier = createNextTier(state.stage.tiers);
       return {

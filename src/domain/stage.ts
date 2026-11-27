@@ -51,6 +51,8 @@ export interface Prop {
 
 export interface Stage {
   name: string;
+  venuePreset?: "kitara-2026-jca";
+  // 直線型の設定は会場プリセット利用中も保持する。
   tiers: Tier[];
   props: Prop[];
   stageWidth_mm?: Millimeter;

@@ -7,6 +7,7 @@ import {
 import { parseSavedFileJson } from "../../import/importJson";
 import type { DomainState } from "../../state/domainState";
 import { FILE_EXTENSION } from "../../state/savedFile";
+import { KITARA_PRESET, KITARA_PRESET_LABEL } from "../../domain/kitaraGeometry";
 import { TierCard } from "./TierCard";
 import { AllTierHeightForm } from "./AllTierHeightForm";
 
@@ -14,6 +15,7 @@ export function StageSettingsScreen() {
   const state = useDomainState();
   const dispatch = useDomainDispatch();
   const loadState = useLoadDomainState();
+  const isKitara = state.stage.venuePreset === KITARA_PRESET;
   const sortedTiers = [...state.stage.tiers].sort((a, b) => a.order - b.order);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -48,9 +50,29 @@ export function StageSettingsScreen() {
   return (
     <div className="screen">
       <h2>ステージ設定</h2>
-      <p className="screen-hint">
-        床(段以外のステージスペース)は自動的に描画されるため、ここでの設定は不要です。
-      </p>
+      <div className="card">
+        <div className="field-row" style={{ marginBottom: 0 }}>
+          <label className="field-label" htmlFor="stage-shape">ステージの形</label>
+          <select id="stage-shape" value={isKitara ? KITARA_PRESET : "straight"}
+            onChange={(event) => dispatch({
+              type: "SET_VENUE_PRESET",
+              preset: event.target.value === KITARA_PRESET ? KITARA_PRESET : undefined,
+            })}>
+            <option value="straight">直線のひな壇（通常）</option>
+            <option value={KITARA_PRESET}>{KITARA_PRESET_LABEL}</option>
+          </select>
+        </div>
+        {isKitara ? (
+          <p className="screen-hint" style={{ margin: "8px 0 0" }}>
+            2026年全国大会の出演要項 最終版 p.13をもとにした配置用の図です。
+            客席から見た向きで、扇形3段と奥の追加段を表示します。直線型に戻しても団員・立ち位置の座標は残ります。
+          </p>
+        ) : (
+          <p className="screen-hint" style={{ margin: "8px 0 0" }}>
+            床(段以外のステージスペース)は自動で描画します。
+          </p>
+        )}
+      </div>
 
       <div className="card">
         <div className="field-row" style={{ marginBottom: 0 }}>
@@ -82,19 +104,23 @@ export function StageSettingsScreen() {
         </p>
       </div>
 
-      {sortedTiers.length > 0 && <AllTierHeightForm />}
-      {sortedTiers.map((tier, i) => (
-        <TierCard
-          key={tier.id}
-          tier={tier}
-          index={i}
-          isFirst={i === 0}
-          isLast={i === sortedTiers.length - 1}
-        />
-      ))}
-      <button className="btn-primary" onClick={() => dispatch({ type: "ADD_TIER" })}>
-        + 段を追加
-      </button>
+      {!isKitara && (
+        <>
+          {sortedTiers.length > 0 && <AllTierHeightForm />}
+          {sortedTiers.map((tier, i) => (
+            <TierCard
+              key={tier.id}
+              tier={tier}
+              index={i}
+              isFirst={i === 0}
+              isLast={i === sortedTiers.length - 1}
+            />
+          ))}
+          <button className="btn-primary" onClick={() => dispatch({ type: "ADD_TIER" })}>
+            + 段を追加
+          </button>
+        </>
+      )}
 
       {pendingLoad && (
         <div className="modal-overlay" onClick={() => setPendingLoad(null)}>

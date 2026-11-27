@@ -16,6 +16,8 @@ import {
   viewBoxRectToString,
   type ViewBoxRect,
 } from "../../coords/viewBox";
+import { KITARA_BOUNDS, KITARA_FLOOR_Y_MM, KITARA_PRESET } from "../../domain/kitaraGeometry";
+import { KitaraStageShapes } from "./KitaraStageShapes";
 import { TierShapes } from "./TierShapes";
 import { ChipLayer, type ChipEntry } from "./ChipLayer";
 import { PropsLayer } from "./PropsLayer";
@@ -133,21 +135,23 @@ export function StageSvgCanvas({
     return { ...p, x_mm: mm(position.x_mm), y_mm: mm(position.y_mm) };
   });
 
-  const baseBounds = computeStageBounds(stage.tiers);
+  const isKitara = stage.venuePreset === KITARA_PRESET;
+  const baseBounds = isKitara ? KITARA_BOUNDS : computeStageBounds(stage.tiers);
+  const floorY_mm = isKitara ? KITARA_FLOOR_Y_MM : -FLOOR_DEPTH_MM;
   const floorWidth_mm = Math.max(
     baseBounds.maxX_mm - baseBounds.minX_mm,
     FLOOR_FALLBACK_WIDTH_MM,
   );
   const floorMinX_mm =
-    stage.tiers.length > 0 ? baseBounds.minX_mm : -floorWidth_mm / 2;
+    (isKitara || stage.tiers.length > 0) ? baseBounds.minX_mm : -floorWidth_mm / 2;
   const floorMaxX_mm =
-    stage.tiers.length > 0 ? baseBounds.maxX_mm : floorWidth_mm / 2;
+    (isKitara || stage.tiers.length > 0) ? baseBounds.maxX_mm : floorWidth_mm / 2;
 
   const boundsWithFloor = expandBoundsWithPoints(
     baseBounds,
     [
-      { x_mm: floorMinX_mm, y_mm: -FLOOR_DEPTH_MM },
-      { x_mm: floorMaxX_mm, y_mm: -FLOOR_DEPTH_MM },
+      { x_mm: floorMinX_mm, y_mm: floorY_mm },
+      { x_mm: floorMaxX_mm, y_mm: floorY_mm },
     ],
     0,
   );
@@ -178,23 +182,29 @@ export function StageSvgCanvas({
       onPointerDown={onBackgroundPointerDown}
     >
       <g ref={groupRef} transform="scale(1, -1)">
-        <rect
-          x={floorMinX_mm}
-          y={-FLOOR_DEPTH_MM}
-          width={floorMaxX_mm - floorMinX_mm}
-          height={FLOOR_DEPTH_MM}
-          fill="#f7f7f7"
-          stroke="#ccc"
-          strokeWidth={5}
-        />
-        <TierShapes tiers={stage.tiers} />
-        <GuideLines minY_mm={-FLOOR_DEPTH_MM} maxY_mm={baseBounds.maxY_mm} />
+        {isKitara ? (
+          <KitaraStageShapes />
+        ) : (
+          <>
+            <rect
+              x={floorMinX_mm}
+              y={-FLOOR_DEPTH_MM}
+              width={floorMaxX_mm - floorMinX_mm}
+              height={FLOOR_DEPTH_MM}
+              fill="#f7f7f7"
+              stroke="#ccc"
+              strokeWidth={5}
+            />
+            <TierShapes tiers={stage.tiers} />
+          </>
+        )}
+        <GuideLines minY_mm={floorY_mm} maxY_mm={baseBounds.maxY_mm} />
         <SmartGuideLines
           activeX_mm={activeGuideX}
           activeY_mm={activeGuideY}
           minX_mm={floorMinX_mm}
           maxX_mm={floorMaxX_mm}
-          minY_mm={-FLOOR_DEPTH_MM}
+          minY_mm={floorY_mm}
           maxY_mm={baseBounds.maxY_mm}
         />
         <PropsLayer
@@ -212,7 +222,7 @@ export function StageSvgCanvas({
           onChipPointerDown={onChipPointerDown}
           onChipClick={onChipClick}
         />
-        <AudienceSideLabel y_mm={AUDIENCE_LABEL_Y_MM} />
+        {!isKitara && <AudienceSideLabel y_mm={AUDIENCE_LABEL_Y_MM} />}
       </g>
     </svg>
   );

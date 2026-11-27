@@ -4,7 +4,7 @@ import type { Member, Part } from "../domain/roster";
 import type { ParsedName } from "../domain/nameParsing";
 import type { ImportedMemberRow } from "../import/parseRosterCsv";
 import type { BoardSize } from "../domain/boardCatalog";
-import type { PropType } from "../domain/stage";
+import type { PropType, Stage } from "../domain/stage";
 import type { Settings } from "./settings";
 import type { OutputInfo } from "./outputInfo";
 
@@ -12,6 +12,7 @@ import type { OutputInfo } from "./outputInfo";
 // 1アクション=1つの意味のある操作、という単位を守ること。
 // (Undo/Redoを後から導入する際、この単位がそのまま履歴の単位になる)
 export type DomainAction =
+  | { type: "SET_VENUE_PRESET"; preset: Stage["venuePreset"] }
   | { type: "ADD_TIER" }
   | { type: "REMOVE_TIER"; tierId: TierId }
   | { type: "MOVE_TIER"; tierId: TierId; direction: "up" | "down" }

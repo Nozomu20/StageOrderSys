@@ -1,3 +1,4 @@
+import { KITARA_PRESET } from "../domain/kitaraGeometry";
 import type { Stage } from "../domain/stage";
 import type { PlacementsById } from "../domain/placement";
 import type { MemberId } from "../domain/ids";
@@ -18,7 +19,10 @@ export function computeGuideCandidates(
   const xs = new Set<number>([0]);
   const ys = new Set<number>();
 
-  for (const { tier, yStart_mm } of computeTierRanges(stage.tiers)) {
+  // 扇形では架空の水平・垂直な段端に吸着させない。中心と団員のガイドは共通。
+  for (const { tier, yStart_mm } of computeTierRanges(
+    stage.venuePreset === KITARA_PRESET ? [] : stage.tiers,
+  )) {
     for (const seg of tier.segments) {
       xs.add(seg.offsetX_mm - seg.width_mm / 2);
       xs.add(seg.offsetX_mm + seg.width_mm / 2);
